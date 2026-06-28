@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a3a2e">
+<title>Container Weight Calculator</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --paper:#f3efe6; --kraft:#b07d4f; --kraft-dark:#8a5e36;
+    --ink:#22201b; --green:#1a3a2e; --green-light:#2d5e48;
+    --line:#d8d0c0; --muted:#7a7264;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:var(--paper);color:var(--ink);line-height:1.5;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);}
+  .wrap{max-width:560px;margin:0 auto;padding:22px 16px 70px}
+
+  header{margin-bottom:18px}
+  .eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--kraft-dark);font-weight:700;margin-bottom:6px;}
+  h1{font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:700;
+    color:var(--green);letter-spacing:-.01em;line-height:1.12;}
+  .sub{color:var(--muted);font-size:13.5px;margin-top:6px}
+
+  /* shared paper settings */
+  .settings{background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:13px 14px;margin-bottom:16px;display:grid;
+    grid-template-columns:1fr 1fr;gap:11px 12px;}
+  .settings .field{margin:0}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;
+    padding:16px 15px;margin-bottom:13px;box-shadow:0 1px 2px rgba(0,0,0,.03);}
+  .card h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--green);font-weight:700;margin-bottom:3px;display:flex;
+    align-items:center;gap:8px;flex-wrap:wrap;}
+  .card h2 .tag{font-size:10px;background:var(--kraft);color:#fff;
+    padding:2px 7px;border-radius:20px;letter-spacing:.05em;font-weight:600;}
+  .card .desc{font-size:12px;color:var(--muted);margin-bottom:13px}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:11px 12px}
+  .field{margin:0}
+  .field.full{grid-column:1 / -1}
+  label{display:block;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:5px}
+  label .hint{color:var(--muted);font-weight:400}
+  .input-row{position:relative;display:flex;align-items:center}
+  input[type=number]{width:100%;font-size:16px;padding:11px 46px 11px 12px;
+    border:1.5px solid var(--line);border-radius:9px;background:var(--paper);
+    color:var(--ink);-moz-appearance:textfield;}
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input:focus{outline:none;border-color:var(--green-light);background:#fff}
+  .unit{position:absolute;right:12px;font-size:12px;color:var(--muted);
+    font-weight:600;pointer-events:none;}
+
+  .partweight{font-size:12px;color:var(--kraft-dark);font-weight:600;
+    margin-top:11px;padding-top:10px;border-top:1px dashed var(--line);
+    display:flex;justify-content:space-between;}
+  .partweight b{color:var(--ink);font-size:13.5px}
+  .partweight .od{color:var(--muted);font-weight:400;font-size:11px}
+
+  /* result */
+  .result{background:var(--green);color:#fff;border-radius:14px;
+    padding:22px 18px;margin-top:4px;}
+  .result .rlabel{font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+    color:#a8c4b6;font-weight:700;text-align:center;}
+  .result .big{font-family:Georgia,serif;font-size:46px;font-weight:700;
+    line-height:1.05;text-align:center;margin:6px 0 0;}
+  .result .big span{font-size:20px;color:#a8c4b6;font-weight:400}
+  .result .alt{text-align:center;font-size:13px;color:#a8c4b6;margin-top:2px}
+
+  .lines{border-top:1px solid rgba(255,255,255,.15);margin-top:16px;padding-top:12px}
+  .lines .ln{display:flex;justify-content:space-between;font-size:13px;
+    padding:4px 0;color:#d8e4dd;}
+  .lines .ln b{color:#fff;font-weight:600}
+
+  .actions{display:flex;gap:9px;margin-top:14px}
+  .actions button{flex:1;padding:12px;font-size:13.5px;font-weight:600;
+    border-radius:10px;border:1.5px solid var(--line);background:#fff;
+    color:var(--green);cursor:pointer;}
+  .actions button.primary{background:#25D366;border-color:#25D366;color:#fff}
+
+  .ratebox{background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:14px;margin-top:13px;}
+  .ratebox .field{margin:0}
+  .ratebox .out{margin-top:11px;font-size:14px;color:var(--ink);font-weight:600;
+    display:flex;justify-content:space-between;padding-top:10px;
+    border-top:1px dashed var(--line);}
+  .ratebox .out b{color:var(--green);font-size:17px}
+  .rupee{position:relative}
+  .rupee input{padding-left:24px}
+  .rupee::before{content:'₹';position:absolute;left:12px;font-size:14px;
+    color:var(--muted);z-index:1;font-weight:600;top:50%;transform:translateY(-50%);}
+
+  .note{font-size:11.5px;color:var(--muted);margin-top:14px;line-height:1.6}
+  footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px}
+  details{margin-top:10px;font-size:12px;color:var(--muted)}
+  summary{cursor:pointer;font-weight:600;color:var(--kraft-dark)}
+  details p{margin-top:8px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Super Packaging · Kraft Containers</div>
+    <h1>Container Weight</h1>
+    <p class="sub">Cap + Outer + Inner tubes. Feed the sizes, get the total tube weight per container. Discs added separately.</p>
+  </header>
+
+  <!-- SHARED PAPER SETTINGS -->
+  <div class="settings" style="grid-template-columns:1fr">
+    <div class="field"><label>Paper density <span class="hint">shared across tubes — calibrate against a weighed tube</span></label>
+      <div class="input-row"><input type="number" id="dens" inputmode="decimal" step="any" value="0.80"><span class="unit">g/cc</span></div></div>
+  </div>
+
+  <!-- CAP -->
+  <div class="card">
+    <h2>Cap <span class="tag">short tube</span></h2>
+    <p class="desc">Short tube, curled inside. Disc added separately.</p>
+    <div class="grid">
+      <div class="field"><label>Inner diameter <span class="hint">ID</span></label>
+        <div class="input-row"><input type="number" id="cap_id" inputmode="decimal" step="any" placeholder="e.g. 42"><span class="unit">mm</span></div></div>
+      <div class="field"><label>Wall thickness</label>
+        <div class="input-row"><input type="number" id="cap_t" inputmode="decimal" step="any" placeholder="e.g. 1.2"><span class="unit">mm</span></div></div>
+      <div class="field full"><label>Height <span class="hint">incl. curl</span></label>
+        <div class="input-row"><input type="number" id="cap_h" inputmode="decimal" step="any" placeholder="e.g. 25"><span class="unit">mm</span></div></div>
+    </div>
+    <div class="partweight"><span>Cap weight <span class="od" id="cap_od"></span></span><b id="w_cap">—</b></div>
+  </div>
+
+  <!-- OUTER -->
+  <div class="card">
+    <h2>Outer / Bottom <span class="tag">tall tube</span></h2>
+    <p class="desc">Tall tube, curled inside. The inner tube sits inside this. Disc added separately.</p>
+    <div class="grid">
+      <div class="field"><label>Inner diameter <span class="hint">ID</span></label>
+        <div class="input-row"><input type="number" id="out_id" inputmode="decimal" step="any" placeholder="e.g. 40"><span class="unit">mm</span></div></div>
+      <div class="field"><label>Wall thickness</label>
+        <div class="input-row"><input type="number" id="out_t" inputmode="decimal" step="any" placeholder="e.g. 1.2"><span class="unit">mm</span></div></div>
+      <div class="field full"><label>Height <span class="hint">incl. curl</span></label>
+        <div class="input-row"><input type="number" id="out_h" inputmode="decimal" step="any" placeholder="e.g. 90"><span class="unit">mm</span></div></div>
+    </div>
+    <div class="partweight"><span>Outer weight <span class="od" id="out_od"></span></span><b id="w_out">—</b></div>
+  </div>
+
+  <!-- INNER -->
+  <div class="card">
+    <h2>Inner <span class="tag">plain tube</span></h2>
+    <p class="desc">Open both ends, no disc. Its OD matches the outer tube's ID.</p>
+    <div class="grid">
+      <div class="field"><label>Inner diameter <span class="hint">ID</span></label>
+        <div class="input-row"><input type="number" id="in_id" inputmode="decimal" step="any" placeholder="e.g. 37.6"><span class="unit">mm</span></div></div>
+      <div class="field"><label>Wall thickness</label>
+        <div class="input-row"><input type="number" id="in_t" inputmode="decimal" step="any" placeholder="e.g. 1.2"><span class="unit">mm</span></div></div>
+      <div class="field full"><label>Height</label>
+        <div class="input-row"><input type="number" id="in_h" inputmode="decimal" step="any" placeholder="e.g. 80"><span class="unit">mm</span></div></div>
+    </div>
+    <div class="partweight"><span>Inner weight <span class="od" id="in_od"></span></span><b id="w_in">—</b></div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result">
+    <div class="rlabel">Total container weight</div>
+    <div class="big" id="total">—</div>
+    <div class="alt" id="totalAlt"></div>
+    <div class="lines" id="lines" style="display:none">
+      <div class="ln"><span>Cap</span><b id="l_cap">—</b></div>
+      <div class="ln"><span>Outer / Bottom</span><b id="l_out">—</b></div>
+      <div class="ln"><span>Inner</span><b id="l_in">—</b></div>
+    </div>
+
+    <div class="ratebox">
+      <div class="field"><label>Paper rate <span class="hint">optional — quick rate</span></label>
+        <div class="input-row rupee"><input type="number" id="rate_kg" inputmode="decimal" step="any" placeholder="e.g. 45"><span class="unit">/kg</span></div></div>
+      <div class="out" id="rateout" style="display:none"><span>Material cost / container</span><b id="rateval">—</b></div>
+    </div>
+
+    <div class="actions">
+      <button id="btnShare" class="primary">Share on WhatsApp</button>
+      <button id="btnReset">Reset</button>
+    </div>
+  </div>
+
+  <p class="note">Tube weight = π(OD²−ID²)/4 × height × density, for all three tubes. Discs are calculated separately and added to this total. Calibrate the density once: weigh a finished tube, adjust density until the weight matches your scale — then it's right for every size.</p>
+
+  <details>
+    <summary>Tips</summary>
+    <p><b>Height incl. curl</b> — use the flat blank height (before curling), since the curled paper is real weight. If you only know the finished height, add ~8–10 mm for the curl.<br><br>
+    <b>Inner ID</b> — its OD should equal the outer tube's ID. If you know the OD, ID = OD − 2×thickness.<br><br>
+    <b>Density</b> — 0.80 g/cc is a starting point. Weigh one real container and tune it.</p>
+  </details>
+
+  <footer>Built for kraft paper container production</footer>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const ids = ['dens',
+    'cap_id','cap_t','cap_h',
+    'out_id','out_t','out_h',
+    'in_id','in_t','in_h','rate_kg'];
+
+  const num = id => parseFloat($(id).value) || 0;
+  const fmt = (n,d=2)=> n.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+  // tube ring weight (g): ID,t,h in mm, dens g/cc
+  function tube(ID,t,h,dens){
+    if(!(ID>0)||!(t>0)||!(h>0)||!(dens>0)) return 0;
+    const OD=ID+2*t;
+    const area=Math.PI*((OD*OD)-(ID*ID))/4; // mm²
+    return area*h*(dens/1000);              // g
+  }
+  // disc weight removed — discs calculated separately by user
+  const od = (ID,t)=> (ID>0&&t>0)? 'OD '+fmt(ID+2*t,1)+'mm':'';
+
+  let last=null;
+
+  function calc(){
+    const save={}; ids.forEach(i=>save[i]=$(i).value);
+    try{ localStorage.setItem('contWt', JSON.stringify(save)); }catch(e){}
+
+    const dens=num('dens');
+
+    // CAP = tube only
+    const wCap=tube(num('cap_id'),num('cap_t'),num('cap_h'),dens);
+
+    // OUTER = tube only
+    const wOut=tube(num('out_id'),num('out_t'),num('out_h'),dens);
+
+    // INNER = plain tube
+    const wIn=tube(num('in_id'),num('in_t'),num('in_h'),dens);
+
+    $('cap_od').textContent=od(num('cap_id'),num('cap_t'));
+    $('out_od').textContent=od(num('out_id'),num('out_t'));
+    $('in_od').textContent =od(num('in_id'),num('in_t'));
+
+    $('w_cap').textContent=wCap>0?fmt(wCap,2)+' g':'—';
+    $('w_out').textContent=wOut>0?fmt(wOut,2)+' g':'—';
+    $('w_in').textContent =wIn>0 ?fmt(wIn,2)+' g':'—';
+
+    const totG=wCap+wOut+wIn;
+    const totKg=totG/1000;
+
+    if(totG>0){
+      $('total').innerHTML=fmt(totG,1)+' <span>g</span>';
+      $('totalAlt').textContent=fmt(totKg,4)+' kg per container';
+      $('lines').style.display='block';
+      $('l_cap').textContent=fmt(wCap,2)+' g';
+      $('l_out').textContent=fmt(wOut,2)+' g';
+      $('l_in').textContent =fmt(wIn,2)+' g';
+    } else {
+      $('total').textContent='—'; $('totalAlt').textContent='';
+      $('lines').style.display='none';
+    }
+
+    const rk=num('rate_kg');
+    if(totG>0 && rk>0){
+      $('rateout').style.display='flex';
+      $('rateval').textContent='₹'+fmt(totKg*rk,2);
+    } else { $('rateout').style.display='none'; }
+
+    last={wCap,wOut,wIn,totG,totKg,rk};
+  }
+
+  $('btnShare').addEventListener('click',()=>{
+    if(!last||!(last.totG>0)){ alert('Enter the tube sizes first.'); return; }
+    const m=last.rk>0 ? `\nMaterial @ ₹${fmt(last.rk,2)}/kg = ₹${fmt(last.totKg*last.rk,2)}`:'';
+    const t=
+`*Kraft Container Weight*
+Cap: ${fmt(last.wCap,1)} g
+Outer: ${fmt(last.wOut,1)} g
+Inner: ${fmt(last.wIn,1)} g
+
+*Total: ${fmt(last.totG,1)} g  (${fmt(last.totKg,4)} kg)*${m}`;
+    window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
+  });
+
+  $('btnReset').addEventListener('click',()=>{
+    if(!confirm('Clear all values?')) return;
+    ids.forEach(i=>{
+      const def={dens:'0.80'}[i];
+      $(i).value=def!=null?def:'';
+    });
+    calc();
+  });
+
+  try{
+    const s=JSON.parse(localStorage.getItem('contWt')||'{}');
+    ids.forEach(i=>{ if(s[i]!=null&&s[i]!=='') $(i).value=s[i]; });
+  }catch(e){}
+
+  ids.forEach(i=>$(i).addEventListener('input',calc));
+  calc();
+
+  // register service worker for offline use
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',()=>{
+      navigator.serviceWorker.register('sw.js').catch(()=>{});
+    });
+  }
+</script>
+</body>
+</html>
